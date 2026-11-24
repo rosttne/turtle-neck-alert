@@ -1,0 +1,16 @@
+# 파이썬
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# 실행 중 생기는 파일 (개인 기록·실험 사진은 저장소에 올리지 않음)
+data/
+models/*.task
+models/*.download
+tests/assets/
+
+# results/ 는 검증 근거로 올린다. 단 얼굴이 나오는 그림은 제외
+results/**/annotated_*/
+results/reproduce/*.jpg

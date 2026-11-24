@@ -1,0 +1,5 @@
+# 거북목 알리미 실행에 필요한 오픈소스 (라이선스는 README의 '오픈소스와 라이선스' 참고)
+mediapipe>=0.10.14        # 포즈 추정 (Apache-2.0) - OpenCV(opencv-contrib-python)도 함께 설치됨
+gradio>=6.0,<7            # 웹 화면 (Apache-2.0)
+numpy                     # 수치 계산 (BSD-3-Clause)
+matplotlib                # 리포트 그래프 (Matplotlib License, PSF 기반)

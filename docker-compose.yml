@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    image: turtle-neck-alert
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./data:/app/data   # 측정 기록(SQLite)을 컨테이너 밖에 보관
+    restart: unless-stopped
+
+  # 맥에서 "Linux 환경 실행" 기록을 남기기 위한 서비스
+  # 실행: docker compose --profile check run --rm linux-check
+  linux-check:
+    build: .
+    image: turtle-neck-alert
+    profiles: ["check"]
+    working_dir: /work
+    volumes:
+      - .:/work
+    command: >
+      sh -c "head -1 /etc/os-release && uname -srm && python --version
+      && pip install -q pytest && python -m pytest -v"
