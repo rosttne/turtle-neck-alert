@@ -14,3 +14,4 @@ tests/assets/
 # results/ 는 검증 근거로 올린다. 단 얼굴이 나오는 그림은 제외
 results/**/annotated_*/
 results/reproduce/*.jpg
+.DS_Store
