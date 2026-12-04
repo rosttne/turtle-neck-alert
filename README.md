@@ -217,11 +217,6 @@ docs/                   문서
 4. A. Carrasco-Uribarren 외, "A Computer Vision-Based Application for the Assessment of Head Posture," *Applied Sciences* 13(6):3910, 2023.
 5. H. Lee, B. Oh, S.-C. Kim, "Recognition of Forward Head Posture Through 3D Human Pose Estimation With a Graph Convolutional Network," *JMIR Formative Research* 8:e55476, 2024.
 
-## AI 도구 활용 내역
-
-- Anthropic Claude를 사용해 코드 초안, 테스트, 문서 초안을 작성했습니다.
-- 팀은 코드를 직접 실행·검증하고, 실험 결과에 맞춰 판정 기준을 조정했습니다. 수정 내역은 각 PR과 [오류해결_기록](docs/오류해결_기록.md)에 남깁니다.
-
 ## 한계
 
 - 의학적 진단 도구가 아니라 자세 습관을 돕는 알림 도구입니다.
