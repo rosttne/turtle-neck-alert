@@ -134,6 +134,27 @@ def on_settings(sensitivity, hold_sec, request: gr.Request):
     get_session(request).apply_settings(sensitivity, hold_sec)
 
 
+def on_delete_user(name, confirmed, current_user):
+    """사용자 관리 탭: 선택한 사용자와 그 기록을 모두 지운다."""
+    keep = gr.skip()
+    if not name:
+        return "지울 사용자를 선택해 주세요.", keep, keep, keep, keep
+    if not confirmed:
+        return "삭제하려면 확인란에 체크해 주세요.", keep, keep, keep, keep
+    counts = storage.delete_user(name)
+    if counts is None:
+        return f"'{name}' 사용자를 찾을 수 없어요.", keep, keep, keep, keep
+    for sess in list(sessions.values()):  # 지금 그 사용자로 측정 중인 화면은 처음 상태로 되돌린다
+        if sess.user == name:
+            with sess.busy:
+                sess.select(None, sess.mode)
+    users = storage.list_users()
+    live_user = gr.update(choices=users, value=None) if current_user == name else gr.update(choices=users)
+    msg = (f"'{name}' 사용자를 삭제했어요. (측정 기록 {counts['samples']}개, 알림 기록 {counts['alerts']}개, "
+           f"기준 자세 {counts['baselines']}개)")
+    return msg, gr.update(choices=users, value=None), gr.update(value=False), live_user, gr.update(choices=users, value=None)
+
+
 def on_report(user, day_text):
     try:
         day = datetime.strptime((day_text or "").strip(), "%Y-%m-%d").date()
@@ -209,6 +230,16 @@ def build_ui() -> gr.Blocks:
             r_plot = gr.Plot(label="시간대별 기록")
             r_btn.click(on_report, [r_user, r_day], [r_md, r_plot])
             report_tab.select(lambda: gr.update(choices=storage.list_users()), None, r_user)
+
+        with gr.Tab("사용자 관리") as manage_tab:
+            gr.Markdown("사용자를 삭제하면 그 사용자의 **기준 자세, 측정 기록, 알림 기록이 모두 지워지고 되돌릴 수 없어요.**")
+            with gr.Row():
+                m_user = gr.Dropdown(choices=storage.list_users(), label="삭제할 사용자")
+                m_confirm = gr.Checkbox(label="기록이 모두 지워지는 것을 확인했어요")
+            m_btn = gr.Button("선택한 사용자 삭제", variant="stop")
+            m_msg = gr.Markdown()
+            m_btn.click(on_delete_user, [m_user, m_confirm, user], [m_msg, m_user, m_confirm, user, r_user])
+            manage_tab.select(lambda: gr.update(choices=storage.list_users()), None, m_user)
     return demo
 
 

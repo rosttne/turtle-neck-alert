@@ -62,6 +62,28 @@ def test_storage_and_report(tmp_path):
     assert "기록이" in summary_markdown("민지", daily_summary(db, "민지", date(2026, 11, 13)))
 
 
+def test_delete_user_removes_only_that_user(tmp_path):
+    db = Storage(tmp_path / "d.db")
+    a, b = db.get_or_create_user("민지"), db.get_or_create_user("준호")
+    base = datetime(2026, 11, 24, 10, 0, 0).timestamp()
+    for uid in (a, b):
+        db.save_baseline(uid, FRONT, {"face_ratio": 0.4})
+        for i in range(5):
+            db.add_sample(uid, FRONT, base + i, GOOD, 0.1)
+        db.add_alert(uid, FRONT, base + 4, 30.0)
+
+    counts = db.delete_user("민지")
+    assert counts == {"alerts": 1, "samples": 5, "baselines": 1}
+    assert db.list_users() == ["준호"]
+    assert db.user_id("민지") is None
+    assert daily_summary(db, "민지", date(2026, 11, 24)) is None
+    assert daily_summary(db, "준호", date(2026, 11, 24)).good_sec == 5   # 다른 사람 기록은 그대로
+    assert db.delete_user("없는사람") is None
+    # 같은 이름으로 다시 만들면 빈 상태로 시작한다
+    new_id = db.get_or_create_user("민지")
+    assert db.get_baseline(new_id, FRONT) is None
+
+
 def test_naive_alert_count(tmp_path):
     """잠깐씩 숙였다 드는 패턴: 즉시 알림이면 3번, 30초 규칙이면 0번."""
     db = Storage(tmp_path / "n.db")

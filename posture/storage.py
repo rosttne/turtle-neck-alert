@@ -128,6 +128,23 @@ class Storage:
                 "SELECT ts, bad_sec FROM alerts WHERE user_id=? AND ts>=? AND ts<? ORDER BY ts", (user_id, lo, hi)
             ).fetchall()
 
+    def delete_user(self, name: str) -> dict[str, int] | None:
+        """사용자와 그 사용자의 기준 자세·측정 기록·알림 기록을 모두 지운다.
+
+        없는 사용자면 None, 지웠으면 표별로 지운 줄 수를 돌려준다.
+        """
+        with self._lock:
+            row = self._db.execute("SELECT id FROM users WHERE name=?", (name.strip(),)).fetchone()
+            if row is None:
+                return None
+            uid = int(row[0])
+            counts = {}
+            with self._db:  # 한 번에 모두 지우거나, 실패하면 하나도 지우지 않는다
+                for table in ("alerts", "samples", "baselines"):
+                    counts[table] = self._db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,)).rowcount
+                self._db.execute("DELETE FROM users WHERE id=?", (uid,))
+            return counts
+
     def close(self) -> None:
         with self._lock:
             self._db.close()
