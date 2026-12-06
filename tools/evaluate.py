@@ -86,7 +86,7 @@ def load(root: Path, mode: str, every_sec: float) -> list[Item]:
 
 
 def rate(num: int, den: int) -> str:
-    return f"{num / den * 100:.0f}% ({num}/{den})" if den else "-"
+    return f"{num / den * 100:.1f}% ({num}/{den})" if den else "-"
 
 
 def evaluate(root: Path, mode: str, settings: Settings, out_dir: Path, every_sec: float, annotate: bool) -> Path:
@@ -204,7 +204,7 @@ def evaluate(root: Path, mode: str, settings: Settings, out_dir: Path, every_sec
         "노트북 웹캠만으로 사용 가능 (목표 정확도 80% 이상 달성)" if acc >= 0.8
         else "목표(80%) 미달: 위 '민감도에 따른 정확도' 표를 보고 민감도·허용 폭을 조정한 뒤 다시 실험"
     )
-    lines += ["", "## 판정", "", f"**{verdict}** (개인 기준 정확도 {acc * 100:.0f}%)", "",
+    lines += ["", "## 판정", "", f"**{verdict}** (개인 기준 정확도 {acc * 100:.1f}%)", "",
               f"사진별 상세: `{csv_path.name}`", ""]
     md_path = out_dir / f"eval_{mode}_{stamp}.md"
     md_path.write_text("\n".join(lines), encoding="utf-8")
@@ -218,7 +218,7 @@ def main() -> None:
     parser.add_argument("--mode", choices=MODES, default=FRONT, help="정면(front)만 지원")
     parser.add_argument("--out", type=Path, default=Path("results"))
     parser.add_argument("--every", type=float, default=0.5, help="영상에서 몇 초마다 한 장씩 뽑을지")
-    parser.add_argument("--sensitivity", type=float, default=1.0)
+    parser.add_argument("--sensitivity", type=float, default=Settings().sensitivity)
     parser.add_argument("--annotate", action="store_true", help="판정 결과를 그린 사진도 저장")
     args = parser.parse_args()
     evaluate(args.root, args.mode, Settings(sensitivity=args.sensitivity), args.out, args.every, args.annotate)

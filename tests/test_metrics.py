@@ -30,7 +30,7 @@ def test_front_forward_head_scores_bad():
 def test_front_neck_drop_alone_scores_bad():
     base = feats(front(), FRONT).values
     sc = posture_score(feats(front(neck_h=0.25 * 0.8), FRONT).values, base, FRONT, S)
-    assert sc.value == pytest.approx(0.2 / 0.15, rel=1e-6)
+    assert sc.value == pytest.approx(0.2 / 0.15 * S.sensitivity, rel=1e-6)  # 허용 폭 = 15% / 민감도
 
 
 def test_sensitivity_scales_threshold():

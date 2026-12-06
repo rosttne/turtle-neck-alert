@@ -185,7 +185,7 @@ def build_ui() -> gr.Blocks:
                     calib = gr.Button("기준 자세 등록 (5초)", variant="primary")
                     message = gr.Markdown()
                     with gr.Accordion("설정", open=False):
-                        sens = gr.Slider(0.5, 2.0, value=1.0, step=0.1, label="민감도",
+                        sens = gr.Slider(0.5, 2.0, value=Settings().sensitivity, step=0.1, label="민감도",
                                          info="높을수록 작은 변화에도 거북목으로 판정")
                         hold = gr.Slider(10, 120, value=30, step=5, label="알림까지 기다릴 시간(초)")
             gr.Markdown(GUIDE)
