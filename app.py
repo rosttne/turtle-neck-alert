@@ -18,7 +18,7 @@ from pathlib import Path
 import gradio as gr
 import numpy as np
 
-from posture.config import FRONT, SIDE, Settings
+from posture.config import FRONT, Settings
 from posture.pose import PoseEstimator
 from posture.report import daily_summary, hourly_chart, summary_markdown
 from posture.session import Session, View
@@ -29,7 +29,6 @@ DB_PATH = Path(os.environ.get("POSTURE_DB", ROOT / "data" / "posture.db"))
 MODEL_VARIANT = os.environ.get("POSE_MODEL_VARIANT", "full")
 STREAM_EVERY = float(os.environ.get("STREAM_EVERY", "0.2"))  # 초당 5장 처리
 
-MODE_CHOICES = [("정면 (노트북 웹캠)", FRONT), ("측면 (옆에 둔 카메라)", SIDE)]
 STATE_COLORS = {
     "check": ("#2a78d6", "#eaf2fc"),
     "calibrating": ("#2a78d6", "#eaf2fc"),
@@ -120,9 +119,9 @@ def on_frame(frame, request: gr.Request):
     return image, render_status(view, sound=now < sess.sound_until)
 
 
-def on_select(user, mode, request: gr.Request):
+def on_select(user, request: gr.Request):
     sess = get_session(request)
-    msg = sess.select(user, mode)
+    msg = sess.select(user, FRONT)
     return msg, gr.update(choices=storage.list_users())
 
 
@@ -148,7 +147,7 @@ def on_report(user, day_text):
 CSS = """
 .status-card {border:2px solid; border-radius:12px; padding:14px 16px;}
 .status-title {font-size:1.35rem; font-weight:700; margin-bottom:4px;}
-.status-detail {font-size:0.95rem; margin-bottom:6px;}
+.status-detail {font-size:0.95rem; margin-bottom:6px; color:#2c2c2a;}
 .status-tip {font-size:0.9rem; color:#52514e;}
 .status-bar {height:8px; background:#e4e3df; border-radius:4px; overflow:hidden; margin:8px 0;}
 .status-bar > div {height:100%;}
@@ -156,7 +155,7 @@ CSS = """
 
 GUIDE = """
 ### 사용 순서
-1. **사용자 이름**을 입력하거나 고르고, **카메라 방향**을 선택합니다.
+1. **사용자 이름**을 입력하거나 고릅니다.
 2. 왼쪽 웹캠을 켜고 머리부터 양쪽 어깨까지 보이게 앉습니다.
 3. 등을 펴고 바르게 앉은 상태에서 **기준 자세 등록**을 누르고 5초간 가만히 있습니다.
 4. 이후 기준보다 고개가 앞으로 나온 자세가 **30초 이상** 이어지면 소리와 함께 알려 줍니다.
@@ -164,7 +163,7 @@ GUIDE = """
 ### 알아 두세요
 - 영상은 저장하지 않고, 1초마다 '바른 자세/거북목' 판정 결과만 기록합니다.
 - 앉는 위치나 노트북 화면 각도를 크게 바꾸면 기준 자세를 다시 등록하세요.
-- 정면 카메라는 '내 기준 자세보다 얼마나 달라졌는지'로 판단합니다. 더 정확한 목 각도가 필요하면 휴대폰 등을 옆에 두고 **측면 모드**를 쓰세요.
+- 노트북 웹캠(정면)으로 '내 기준 자세보다 얼마나 달라졌는지'를 판단합니다. 60cm 거리에서 고개를 약 4cm 이상 내미는 습관을 잡아냅니다.
 - 의학적 진단 도구가 아니라 자세 습관을 돕는 알림 도구입니다.
 """
 
@@ -183,7 +182,6 @@ def build_ui() -> gr.Blocks:
                     status = gr.HTML(INITIAL_STATUS)
                     user = gr.Dropdown(choices=storage.list_users(), value=None, allow_custom_value=True,
                                        label="사용자 이름", info="처음이면 이름을 입력한 뒤 Enter")
-                    mode = gr.Radio(MODE_CHOICES, value=FRONT, label="카메라 방향")
                     calib = gr.Button("기준 자세 등록 (5초)", variant="primary")
                     message = gr.Markdown()
                     with gr.Accordion("설정", open=False):
@@ -194,8 +192,7 @@ def build_ui() -> gr.Blocks:
 
             cam.stream(on_frame, inputs=[cam], outputs=[out, status], stream_every=STREAM_EVERY,
                        time_limit=None, concurrency_limit=None, show_progress="hidden")
-            user.change(on_select, [user, mode], [message, user])
-            mode.change(on_select, [user, mode], [message, user])
+            user.change(on_select, [user], [message, user])
             calib.click(on_calibrate, None, message)
             sens.change(on_settings, [sens, hold], None)
             hold.change(on_settings, [sens, hold], None)

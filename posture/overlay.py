@@ -47,12 +47,6 @@ def draw(rgb: np.ndarray, features: Features, state: str, line: str = "",
         cv2.line(img, _pt(p["sh_mid"]), _pt(p["eye_mid"]), color, thick + 1)
         for k in ("l_eye", "r_eye", "l_sh", "r_sh"):
             cv2.circle(img, _pt(p[k]), thick + 3, color, -1)
-    elif "sh" in p:
-        sh, ear = _pt(p["sh"]), _pt(p["ear"])
-        cv2.line(img, sh, (sh[0] + 60 * (1 if p["nose"][0] >= p["ear"][0] else -1), sh[1]), (230, 230, 230), thick)
-        cv2.line(img, sh, ear, color, thick + 1)
-        for q in (sh, ear):
-            cv2.circle(img, q, thick + 3, color, -1)
 
     # 하단 상태 띠 (위쪽은 화면 이름표·버튼에 가려지므로 아래에 둔다)
     h, w = img.shape[:2]

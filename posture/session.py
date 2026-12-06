@@ -68,7 +68,7 @@ class Session:
         self.judge = SustainJudge(self.s)
         self.shift_since = None
 
-    def select(self, user: str | None, mode: str) -> str:
+    def select(self, user: str | None, mode: str = FRONT) -> str:
         if mode not in MODES:
             raise ValueError(mode)
         self.mode = mode
@@ -88,7 +88,7 @@ class Session:
             self.message = f"{name} 님의 기준 자세를 불러왔어요. 측정을 시작합니다."
         else:
             self.phase = CHECK
-            self.message = f"{name} 님은 이 카메라 방향의 기준 자세가 아직 없어요. 바르게 앉은 뒤 '기준 자세 등록'을 눌러 주세요."
+            self.message = f"{name} 님은 기준 자세가 아직 없어요. 바르게 앉은 뒤 '기준 자세 등록'을 눌러 주세요."
         return self.message
 
     def start_calibration(self, ts: float) -> str:
@@ -134,9 +134,7 @@ class Session:
         return draw(rgb, f, "check", "ready" if f.ok else ""), View(CHECK, "check", title, self.message, tips)
 
     def _placement_tip(self) -> str:
-        if self.mode == FRONT:
-            return "정면 모드: 머리부터 양쪽 어깨까지 화면에 들어오게 앉아 주세요."
-        return "측면 모드: 카메라를 몸 옆 1m 정도에 어깨 높이로 두고 귀와 어깨가 보이게 해 주세요."
+        return "머리부터 양쪽 어깨까지 화면에 들어오게 앉아 주세요."
 
     def _calibrating(self, rgb: np.ndarray, f: Features, ts: float) -> tuple[np.ndarray, View]:
         assert self.calib is not None
@@ -199,7 +197,7 @@ class Session:
         return draw(rgb, f, view.state, line, progress), view
 
     def _camera_shift_tip(self, values: dict[str, float], ts: float) -> list[str]:
-        """앉은 거리나 카메라 위치가 크게 바뀌면 기준 자세 재등록을 권한다(정면 모드)."""
+        """앉은 거리나 카메라 위치가 크게 바뀌면 기준 자세 재등록을 권한다."""
         if self.mode != FRONT or not self.baseline or not self.baseline.get("shoulder_w_rel"):
             return []
         change = abs(values["shoulder_w_rel"] / self.baseline["shoulder_w_rel"] - 1)

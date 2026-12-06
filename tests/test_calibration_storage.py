@@ -1,11 +1,11 @@
 from datetime import date, datetime
 
 from posture.calibration import CalibrationCollector
-from posture.config import BAD, FRONT, GOOD, SIDE, Settings
+from posture.config import BAD, FRONT, GOOD, Settings
 from posture.metrics import compute_features
 from posture.report import daily_summary, hourly_chart, summary_markdown
 from posture.storage import Storage
-from tests.helpers import H, W, front, side
+from tests.helpers import H, W, front
 
 S = Settings()
 
@@ -35,11 +35,6 @@ def test_calibration_fails_when_moving():
     assert not res.ok and "움직임" in res.message
 
 
-def test_side_calibration():
-    res = collect(SIDE, [side(forward_px=20)] * 12).finalize()
-    assert res.ok and 70 < res.baseline["angle"] < 90
-
-
 def test_storage_and_report(tmp_path):
     db = Storage(tmp_path / "t.db")
     uid = db.get_or_create_user("민지")
@@ -47,7 +42,7 @@ def test_storage_and_report(tmp_path):
     db.save_baseline(uid, FRONT, {"face_ratio": 0.4})
     db.save_baseline(uid, FRONT, {"face_ratio": 0.5})
     assert db.get_baseline(uid, FRONT) == {"face_ratio": 0.5}
-    assert db.get_baseline(uid, SIDE) is None
+    assert db.get_baseline(db.get_or_create_user("다른사람"), FRONT) is None
 
     base = datetime(2026, 11, 12, 14, 0, 0).timestamp()
     for i in range(90):

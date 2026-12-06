@@ -10,10 +10,10 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass, field
 
-from .config import FRONT, SIDE, Settings
+from .config import FRONT, Settings
 from .metrics import Features
 
-KEYS = {FRONT: ("face_ratio", "neck_ratio", "shoulder_w_rel"), SIDE: ("angle", "neck_len")}
+KEYS = {FRONT: ("face_ratio", "neck_ratio", "shoulder_w_rel")}
 
 
 @dataclass
@@ -53,7 +53,7 @@ class CalibrationCollector:
             why = f" ({self.last_reason})" if self.last_reason else ""
             return CalibrationResult(
                 False,
-                f"자세가 충분히 인식되지 않았어요{why}. 카메라에 귀와 어깨가 모두 보이게 앉은 뒤 다시 등록해 주세요.",
+                f"자세가 충분히 인식되지 않았어요{why}. 카메라에 얼굴과 양쪽 어깨가 모두 보이게 앉은 뒤 다시 등록해 주세요.",
             )
         cols = {k: [x[k] for x in self.samples] for k in KEYS[self.mode]}
         baseline = {k: statistics.median(v) for k, v in cols.items()}
@@ -66,9 +66,6 @@ class CalibrationCollector:
                     return CalibrationResult(False, "등록하는 동안 움직임이 컸어요. 5초 동안 가만히 바른 자세를 유지해 주세요.")
             if baseline["neck_ratio"] <= 0:
                 return CalibrationResult(False, "귀가 어깨보다 아래에 있어요. 카메라 높이를 확인해 주세요.")
-        else:
-            if statistics.pstdev(cols["angle"]) > s.calib_max_angle_std:
-                return CalibrationResult(False, "등록하는 동안 움직임이 컸어요. 5초 동안 가만히 바른 자세를 유지해 주세요.")
 
         baseline["frames"] = float(len(self.samples))
         return CalibrationResult(True, f"기준 자세를 등록했어요 (사용한 프레임 {len(self.samples)}개).", baseline)
