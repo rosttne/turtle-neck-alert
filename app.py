@@ -211,9 +211,18 @@ def build_ui() -> gr.Blocks:
 
 if __name__ == "__main__":
     get_estimator()  # 시작할 때 모델을 준비해 첫 화면 지연을 줄인다
-    build_ui().queue().launch(
+    port = int(os.environ.get("PORT", "7860"))
+    demo = build_ui().queue()
+    # Docker에서는 HOST=0.0.0.0으로 열어야 밖에서 접속되지만, Gradio가 그 주소(http://0.0.0.0:7860)를
+    # 안내하면 브라우저가 웹캠을 막는다. 그래서 Gradio 기본 안내는 끄고 localhost 주소를 직접 안내한다.
+    demo.launch(
         server_name=os.environ.get("HOST", "127.0.0.1"),
-        server_port=int(os.environ.get("PORT", "7860")),
+        server_port=port,
         css=CSS,
         theme=gr.themes.Soft(),
+        quiet=True,
+        prevent_thread_lock=True,
     )
+    print(f"\n거북목 알리미 실행 중 → 브라우저에서 http://localhost:{port} 을 여세요", flush=True)
+    print("(http://0.0.0.0 주소로 열면 브라우저가 웹캠을 막습니다. 끄려면 Control + C)\n", flush=True)
+    demo.block_thread()
