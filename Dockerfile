@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # OpenCV 실행 라이브러리 + 리포트 그래프용 한글 글꼴
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 fonts-nanum \
+ && apt-get install -y --no-install-recommends libgl1 libgles2 libegl1 libglib2.0-0 fonts-nanum \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

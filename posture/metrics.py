@@ -1,6 +1,6 @@
 """관절 좌표 → 거북목 지표 계산 (이 프로젝트에서 팀이 직접 만든 핵심 로직 1).
 
-정면 모드 (노트북 웹캠)
+노트북 웹캠(정면)만 사용한다.
     정면 사진으로는 의학 기준인 목 각도(CVA)를 직접 잴 수 없다. 대신 고개가 앞으로
     나올 때 정면에서 함께 나타나는 두 가지 변화를 본다.
     - face_ratio = 양쪽 눈꼬리 사이 거리 / 어깨 폭
@@ -11,12 +11,6 @@
     멀어져도 변하지 않는다. 그래서 사람마다 등록한 기준 자세와 비교한다.
     귀 대신 눈을 쓰는 이유: 귀는 머리카락에 가려지기 쉽고 MediaPipe 추정값도
     더 흔들렸다(같은 사진을 2px 옮겼을 때 변동 2.9% vs 눈꼬리 2.1%).
-
-측면 모드 (옆에 둔 카메라)
-    - angle = 어깨→귀 선이 수평선과 이루는 각도
-        임상에서 쓰는 CVA(C7–귀 구슬 각도)와 같은 방식이지만 MediaPipe에는
-        C7(목 뒤 뼈) 점이 없어 어깨 점으로 대신한다. 그래서 절댓값보다
-        기준 자세 대비 감소량으로 판정한다.
 """
 
 from __future__ import annotations
@@ -26,16 +20,13 @@ from dataclasses import dataclass, field
 
 from .config import (
     FRONT,
-    LEFT_EAR,
     LEFT_EYE,
     LEFT_EYE_OUTER,
     LEFT_SHOULDER,
     NOSE,
-    RIGHT_EAR,
     RIGHT_EYE,
     RIGHT_EYE_OUTER,
     RIGHT_SHOULDER,
-    SIDE,
     Settings,
 )
 from .pose import Landmark
@@ -101,34 +92,10 @@ def front_features(lms: list[Landmark] | None, w: int, h: int, s: Settings) -> F
     return Features(FRONT, True, values, points=points)
 
 
-def side_features(lms: list[Landmark] | None, w: int, h: int, s: Settings) -> Features:
-    if lms is None:
-        return Features(SIDE, False, reason="사람이 보이지 않아요")
-    left_vis = min(lms[LEFT_EAR].visibility, lms[LEFT_SHOULDER].visibility)
-    right_vis = min(lms[RIGHT_EAR].visibility, lms[RIGHT_SHOULDER].visibility)
-    ear_i, sh_i, vis = (LEFT_EAR, LEFT_SHOULDER, left_vis) if left_vis >= right_vis else (RIGHT_EAR, RIGHT_SHOULDER, right_vis)
-    if vis < s.min_visibility:
-        return Features(SIDE, False, reason="옆모습의 귀와 어깨가 잘 보이지 않아요")
-
-    ear, sh = _px(lms[ear_i], w, h), _px(lms[sh_i], w, h)
-    nose = _px(lms[NOSE], w, h)
-    points = {"ear": ear, "sh": sh, "nose": nose}
-    facing = 1.0 if nose[0] >= ear[0] else -1.0      # 얼굴이 향한 쪽이 '앞'
-    forward = (ear[0] - sh[0]) * facing               # 귀가 어깨보다 앞으로 나온 거리
-    up = sh[1] - ear[1]                               # 귀가 어깨보다 위에 있는 거리
-    if math.hypot(forward, up) < 10:
-        return Features(SIDE, False, reason="카메라와 너무 멀어요", points=points)
-    angle = math.degrees(math.atan2(up, forward))     # 귀가 어깨 바로 위면 90°, 앞으로 나올수록 작아짐
-    values = {"angle": angle, "neck_len": math.hypot(forward, up), "shoulder_w_rel": 0.0}
-    return Features(SIDE, True, values, points=points)
-
-
 def compute_features(lms: list[Landmark] | None, mode: str, w: int, h: int, s: Settings) -> Features:
     if mode == FRONT:
         return front_features(lms, w, h, s)
-    if mode == SIDE:
-        return side_features(lms, w, h, s)
-    raise ValueError(f"알 수 없는 카메라 모드: {mode}")
+    raise ValueError(f"알 수 없는 카메라 모드: {mode} (정면 모드만 지원)")
 
 
 def posture_score(values: dict[str, float], baseline: dict[str, float], mode: str, s: Settings) -> Score:
@@ -144,9 +111,4 @@ def posture_score(values: dict[str, float], baseline: dict[str, float], mode: st
             {"face_change": d_face * 100, "neck_change": -d_neck * 100},
             f"face {face_pct + 0:+d}%  neck {neck_pct + 0:+d}%",
         )
-    if mode == SIDE:
-        drop = baseline["angle"] - values["angle"]
-        value = drop / (s.side_angle_tol * k)
-        return Score(value, {"angle": values["angle"], "angle_drop": drop},
-                     f"neck {values['angle']:.0f} deg (base {baseline['angle']:.0f})")
     raise ValueError(mode)

@@ -1,17 +1,18 @@
 """검증 실험: '웹캠만으로 거북목을 감지할 수 있는가'를 숫자로 확인한다.
 
 데이터 폴더 구조 (사진 또는 짧은 영상 모두 가능)
-    data/experiment/<사람>/<front|side>/calib/   바른 자세 (기준 자세 등록용)
-    data/experiment/<사람>/<front|side>/good/    바른 자세 (평가용, calib와 다른 시간에 촬영)
-    data/experiment/<사람>/<front|side>/bad/     거북목 자세 (평가용)
+    data/experiment/<사람>/front/calib/   바른 자세 (기준 자세 등록용)
+    data/experiment/<사람>/front/good/    바른 자세 (평가용, calib와 다른 시간에 촬영)
+    data/experiment/<사람>/front/bad/     거북목 자세 (평가용)
+    (모두 노트북 웹캠으로 정면에서 촬영)
 
 비교하는 두 방법
     개인 기준: 그 사람의 calib 자료로 기준을 만든다 (우리 방식)
     고정 기준: 모든 사람의 calib 자료를 합쳐 하나의 기준을 만든다 (모두에게 같은 기준)
 
 실행 예
-    python tools/evaluate.py data/experiment --mode front
-    python tools/evaluate.py data/experiment --mode side --annotate
+    python tools/evaluate.py data/experiment
+    python tools/evaluate.py data/experiment --annotate
 결과: results/ 폴더에 보고서(.md)와 사진별 상세(.csv) 저장
 """
 
@@ -85,7 +86,7 @@ def load(root: Path, mode: str, every_sec: float) -> list[Item]:
 
 
 def rate(num: int, den: int) -> str:
-    return f"{num / den * 100:.0f}% ({num}/{den})" if den else "-"
+    return f"{num / den * 100:.1f}% ({num}/{den})" if den else "-"
 
 
 def evaluate(root: Path, mode: str, settings: Settings, out_dir: Path, every_sec: float, annotate: bool) -> Path:
@@ -160,12 +161,12 @@ def evaluate(root: Path, mode: str, settings: Settings, out_dir: Path, every_sec
         }
 
     lines = [
-        f"# 검증 실험 결과 ({'정면' if mode == FRONT else '측면'} 모드)",
+        "# 검증 실험 결과 (노트북 웹캠 정면)",
         "",
         f"- 실행 시각: {datetime.now():%Y-%m-%d %H:%M}",
         f"- 자료: {root} · 사람 {len(persons)}명 · 분석 프레임 {len(rows)}개",
-        f"- 판정 허용 폭: 얼굴 {settings.front_face_tol * 100:.0f}% / 목 {settings.front_neck_tol * 100:.0f}% / "
-        f"측면 각도 {settings.side_angle_tol:.0f}° · 민감도 {settings.sensitivity}",
+        f"- 판정 허용 폭: 얼굴 {settings.front_face_tol * 100:.0f}% / 목 {settings.front_neck_tol * 100:.0f}% "
+        f"· 민감도 {settings.sensitivity}",
         "",
         "## 전체 결과",
         "",
@@ -200,10 +201,10 @@ def evaluate(root: Path, mode: str, settings: Settings, out_dir: Path, every_sec
 
     acc = totals["personal"]
     verdict = (
-        "정면 웹캠만으로 사용 가능 (목표 정확도 80% 이상 달성)" if acc >= 0.8
-        else "목표(80%) 미달: 측면 모드를 기본으로 권장하고 정면 모드는 보조로 안내"
-    ) if mode == FRONT else ("측면 모드 목표 달성" if acc >= 0.8 else "측면 모드 목표 미달: 카메라 위치·임계값 재조정 필요")
-    lines += ["", "## 판정", "", f"**{verdict}** (개인 기준 정확도 {acc * 100:.0f}%)", "",
+        "노트북 웹캠만으로 사용 가능 (목표 정확도 80% 이상 달성)" if acc >= 0.8
+        else "목표(80%) 미달: 위 '민감도에 따른 정확도' 표를 보고 민감도·허용 폭을 조정한 뒤 다시 실험"
+    )
+    lines += ["", "## 판정", "", f"**{verdict}** (개인 기준 정확도 {acc * 100:.1f}%)", "",
               f"사진별 상세: `{csv_path.name}`", ""]
     md_path = out_dir / f"eval_{mode}_{stamp}.md"
     md_path.write_text("\n".join(lines), encoding="utf-8")
@@ -214,10 +215,10 @@ def evaluate(root: Path, mode: str, settings: Settings, out_dir: Path, every_sec
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("root", type=Path, help="실험 자료 폴더 (예: data/experiment)")
-    parser.add_argument("--mode", choices=MODES, default=FRONT)
+    parser.add_argument("--mode", choices=MODES, default=FRONT, help="정면(front)만 지원")
     parser.add_argument("--out", type=Path, default=Path("results"))
     parser.add_argument("--every", type=float, default=0.5, help="영상에서 몇 초마다 한 장씩 뽑을지")
-    parser.add_argument("--sensitivity", type=float, default=1.0)
+    parser.add_argument("--sensitivity", type=float, default=Settings().sensitivity)
     parser.add_argument("--annotate", action="store_true", help="판정 결과를 그린 사진도 저장")
     args = parser.parse_args()
     evaluate(args.root, args.mode, Settings(sensitivity=args.sensitivity), args.out, args.every, args.annotate)

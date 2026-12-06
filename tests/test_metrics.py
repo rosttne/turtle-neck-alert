@@ -1,10 +1,8 @@
-import math
-
 import pytest
 
-from posture.config import FRONT, SIDE, Settings
+from posture.config import FRONT, Settings
 from posture.metrics import compute_features, posture_score
-from tests.helpers import H, W, front, side
+from tests.helpers import H, W, front
 
 S = Settings()
 
@@ -32,7 +30,7 @@ def test_front_forward_head_scores_bad():
 def test_front_neck_drop_alone_scores_bad():
     base = feats(front(), FRONT).values
     sc = posture_score(feats(front(neck_h=0.25 * 0.8), FRONT).values, base, FRONT, S)
-    assert sc.value == pytest.approx(0.2 / 0.15, rel=1e-6)
+    assert sc.value == pytest.approx(0.2 / 0.15 * S.sensitivity, rel=1e-6)  # 허용 폭 = 15% / 민감도
 
 
 def test_sensitivity_scales_threshold():
@@ -54,23 +52,9 @@ def test_front_turned_head_is_unknown():
 
 def test_no_person_is_unknown():
     assert not feats(None, FRONT).ok
-    assert not feats(None, SIDE).ok
 
 
-@pytest.mark.parametrize("facing", [1, -1])
-def test_side_angle(facing):
-    upright = feats(side(forward_px=0, facing=facing), SIDE)
-    assert upright.ok and upright.values["angle"] == pytest.approx(90.0)
-    forward = feats(side(forward_px=120 / math.tan(math.radians(60)), facing=facing), SIDE)
-    assert forward.values["angle"] == pytest.approx(60.0, abs=0.01)
 
-
-def test_side_leaning_back_is_not_bad():
-    base = feats(side(forward_px=30), SIDE).values
-    back = feats(side(forward_px=-30), SIDE).values  # 귀가 어깨보다 뒤
-    assert posture_score(back, base, SIDE, S).value < 0
-
-
-def test_side_drop_of_8_degrees_is_threshold():
-    base = {"angle": 70.0}
-    assert posture_score({"angle": 62.0}, base, SIDE, S).value == pytest.approx(1.0)
+def test_side_mode_is_not_supported():
+    with pytest.raises(ValueError):
+        compute_features(front(), "side", W, H, S)
