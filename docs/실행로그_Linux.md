@@ -128,7 +128,46 @@ docker compose up
 
 ### 팀원 A
 ```
-(① 출력 붙여 넣기)
+ Container turtle-neck-alert-linux-check-run-6aeb0428b78f Creating 
+ Container turtle-neck-alert-linux-check-run-6aeb0428b78f Created 
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+Linux 7.0.12-linuxkit aarch64
+Python 3.12.16
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /work
+plugins: anyio-4.16.0
+collecting ... collected 21 items
+
+tests/test_calibration_storage.py::test_calibration_success_uses_median PASSED [  4%]
+tests/test_calibration_storage.py::test_calibration_fails_with_too_few_frames PASSED [  9%]
+tests/test_calibration_storage.py::test_calibration_fails_when_moving PASSED [ 14%]
+tests/test_calibration_storage.py::test_storage_and_report PASSED        [ 19%]
+tests/test_calibration_storage.py::test_naive_alert_count PASSED         [ 23%]
+tests/test_judge.py::test_alert_only_after_hold_seconds PASSED           [ 28%]
+tests/test_judge.py::test_short_good_flicker_does_not_reset PASSED       [ 33%]
+tests/test_judge.py::test_recovering_for_3_seconds_resets PASSED         [ 38%]
+tests/test_judge.py::test_leaving_seat_resets_timer PASSED               [ 42%]
+tests/test_judge.py::test_repeat_alert_interval PASSED                   [ 47%]
+tests/test_judge.py::test_classifier_hysteresis PASSED                   [ 52%]
+tests/test_judge.py::test_smoother_resets_after_gap PASSED               [ 57%]
+tests/test_metrics.py::test_front_ratios_are_distance_invariant PASSED   [ 61%]
+tests/test_metrics.py::test_front_forward_head_scores_bad PASSED         [ 66%]
+tests/test_metrics.py::test_front_neck_drop_alone_scores_bad PASSED      [ 71%]
+tests/test_metrics.py::test_sensitivity_scales_threshold PASSED          [ 76%]
+tests/test_metrics.py::test_front_hidden_eyes_is_unknown PASSED          [ 80%]
+tests/test_metrics.py::test_front_turned_head_is_unknown PASSED          [ 85%]
+tests/test_metrics.py::test_no_person_is_unknown PASSED                  [ 90%]
+tests/test_metrics.py::test_side_mode_is_not_supported PASSED            [ 95%]
+tests/test_session_integration.py::test_full_flow_on_photo SKIPPED (...) [100%]
+
+======================== 20 passed, 1 skipped in 0.89s =========================
+
 (② 출력 붙여 넣기)
 ```
 
